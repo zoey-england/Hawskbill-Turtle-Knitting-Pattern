@@ -1,0 +1,130 @@
+---
+title: "Amirantes Cowl Knitting Pattern- Haplotype Tessellation"
+format:
+  html:
+    code-fold: true
+    embed-resources: true
+    toc: true
+execute:
+  echo: true
+  warning: false
+---
+
+## Background
+
+This document contains the codes and related renderings for pixel grids derived from the [Shell Bank Metadata Database](https://insightapps.panda.org/ShellBank/turtle/search) as part of the paper by Vargas et al. 2016[^1], of a female Hawksbill Turtle (ID_001; EilP-16) from a field site in the Amirantes Islands in the Seychelles.
+
+[^1]: Vargas, S. M., Jensen, M. P., Ho, S. Y., Mobaraki, A., Broderick, D., Mortimer, J. A., Whiting, S. D., Miller, J., Prince, R. I., Bell, I. P., Hoenner, X., Limpus, C. J., Santos, F. R., & FitzSimmons, N. N. (2016). Phylogeography, Genetic Diversity, and Management Units of Hawksbill Turtles in the Indo-Pacific. *The Journal of heredity*, *107*(3), 199–213. https://doi.org/10.1093/jhered/esv091
+
+The related knitting pattern for the Amirantes Cowl is searchable and can be accessed for free on Ralvelry. It was created as part of the Knit for Wildlife Open Studio for Hawksbill Sea Turtles by Zoey England and Sudzy Mallick.
+
+## Setup
+
+Purines (A, G) are knit in the light yarn (MC) and pyrimidines (C, T) in the dark yarn (CC). The 14 x 14 tile uses the first 196 bases of the published sequence, which covers two variable positions (165 and 183) identified in other turtles from the Seychelles field sites. This means that this pattern is specific to a single breeding female known in the database.
+
+```{r}
+#| label: setup
+
+# Haplotype 1 (published sequence)
+seq_str <- "CCCCAAAACCGGAATCTTTCAATTAAACTACCCTTTGACGCAGAATTAAGCGCCAACACACAAATTTACCTATATCCTCTACCGTGCCCAGCAGACCAATATCCGCAACACTTACCTATGTATTATTGTACATCTACTTATTTACCACTAGCATATGACCGGTAATATCGCTGATTAATTTGGCCTAAAACATAAAATTATTGGTTTTACATAAACTGTTCAAATTACATGACTATTATATAGGTAATAAAAATGAAATGGTATGGGACATAACATTAAGTAATTATTCTCAACCATGAATATCGTCACAGTAATAGGTTATTTCTTAGTTTGACTCATCACGAGAAATAAGCAACCCTTGCTAGTAAGATACAACATTACCAGTTTCAAGCCCATTGATTTATGGCGTACATAACTGATCTATTCTGGCCTCTGGTTGTTTTTTCAGGCACATTAAATTGTTAAAGTTCATTCATCTCTTTTTAAGAGGCCTCTGGTTAAATGAGTTCTATACATTAAATTTATAACCTGGCATAAGGTGGTTTTACTTGCATATAGTAGTCTTTTTTTTCTCTTTGTGTTCTCAGGCCCACATAACTGATACCTGCCGAATTAATGAAACTGAACCTACGTTTAAGATGATTGGTCGTGCAAGATAATCAATGGTATTATTTAGTTAATGCTTGGAAGACATATATTCTTATAAAAACTCACAACAGTTATTTACAAGCCTAACCTATTACAACTATACTTTTTAGTTAAACCC"
+bases <- strsplit(seq_str, "")[[1]]
+
+# ---- Settings ----
+tile_cols    <- 14
+tile_rows    <- 14
+in_the_round <- TRUE    # TRUE = hat/cowl; FALSE = flat
+reps_x       <- 4       # repeats across in the preview
+reps_y       <- 4       # repeats up in the preview
+
+# Purine/pyrimidine split
+pp_map <- c(A = "L", G = "L", C = "D", T = "D")
+yarn_cols <- c(L = "#E8CFA3", D = "#4A2C17")
+
+# ---- Build the tile and the mirrored repeat ----
+used <- bases[1:(tile_rows * tile_cols)]           # first 196 bases, no wrapping needed
+two  <- unname(pp_map[used])
+tile <- matrix(two, nrow = tile_rows, ncol = tile_cols, byrow = TRUE)
+
+block <- rbind(
+  cbind(tile,                 tile[, tile_cols:1]),
+  cbind(tile[tile_rows:1, ],  tile[tile_rows:1, tile_cols:1])
+)
+nr <- nrow(block); nc <- ncol(block)
+
+cat("Bases used:", length(used), "of", length(bases), "\n")
+cat("One repeat =", nc, "stitches wide x", nr, "rows tall\n")
+cat("Light (purine) stitches:", round(100 * mean(block == "L")), "%\n")
+
+# ---- Drawing helper ----
+draw_grid <- function(mat, grid = TRUE, numbers = FALSE, repeat_dims = NULL,
+                      title = NULL, stitch_aspect = 0.8) {
+  nr <- nrow(mat); nc <- ncol(mat)
+  codes <- matrix(match(mat, names(yarn_cols)), nrow = nr)
+  par(mar = if (numbers) c(3, 1, 2, 3) else c(1, 1, 2, 1))
+  image(1:nc, 1:nr, t(codes[nr:1, ]),
+        col = unname(yarn_cols), breaks = c(0.5, 1.5, 2.5),
+        axes = FALSE, xlab = "", ylab = "", main = title, asp = stitch_aspect)
+  if (grid) {
+    abline(h = (0:nr) + 0.5, v = (0:nc) + 0.5,
+           col = adjustcolor("grey30", alpha.f = if (numbers) 1 else 0.25), lwd = 0.5)
+  }
+  if (numbers) {
+    axis(1, at = 1:nc, labels = nc:1, tick = FALSE, cex.axis = 0.7)  # right to left
+    axis(4, at = 1:nr, labels = 1:nr, tick = FALSE, las = 1, cex.axis = 0.7)
+  }
+  if (!is.null(repeat_dims)) {
+    for (i in 0:(nc / repeat_dims[2])) abline(v = i * repeat_dims[2] + 0.5, col = "red", lwd = 2, lty = 2)
+    for (j in 0:(nr / repeat_dims[1])) abline(h = j * repeat_dims[1] + 0.5, col = "red", lwd = 2, lty = 2)
+  }
+}
+```
+
+## Knitting chart (one repeat)
+
+```{r}
+#| label: chart
+#| fig-width: 8
+#| fig-height: 8
+
+draw_grid(block, numbers = TRUE, title = "Haplotype 1: one repeat (28 x 28)")
+legend("topleft", legend = c("MC (light, purine)", "CC (dark, pyrimidine)"),
+       fill = unname(yarn_cols), bty = "n", cex = 0.8, bg = "white")
+```
+
+## Written instructions
+
+```{r}
+#| label: instructions
+
+for (r in 1:nr) {
+  row_vals <- block[nr - r + 1, ]
+  # In the round every row is worked right to left.
+  # Flat: odd rows (RS) right to left, even rows (WS) left to right.
+  stitches <- if (in_the_round || r %% 2 == 1) rev(row_vals) else row_vals
+  runs <- rle(stitches)
+  note <- if (max(runs$lengths) > 5) "  <-- long run, watch floats" else ""
+  cat("Row ", r, ": ",
+      paste(runs$lengths, ifelse(runs$values == "L", "MC", "CC"), collapse = ", "),
+      note, "\n", sep = "")
+}
+```
+
+## Tiled preview
+
+```{r}
+#| label: preview
+#| fig-width: 9
+#| fig-height: 9
+
+big <- do.call(rbind, replicate(
+  reps_y,
+  do.call(cbind, replicate(reps_x, block, simplify = FALSE)),
+  simplify = FALSE
+))
+cat("Full preview:", ncol(big), "stitches wide x", nrow(big), "rows tall\n")
+
+draw_grid(big, repeat_dims = dim(block),
+          title = "Haplotype 1: tiled preview (red dashes mark each repeat)")
+```
+
+NOTE: While the ideas are entirely human-made and derived, Claude was used to help write and clean up some sections of this code.
